@@ -1,0 +1,44 @@
+#!/bin/bash
+set -e
+
+# Pasta compartilhada
+mkdir -p /srv/arquivos
+chmod 0777 /srv/arquivos
+
+# Samba: compartilha /srv/arquivos como "Arquivos" (aparece na Rede do Windows)
+cat > /etc/samba/smb.conf <<'SMB'
+[global]
+   workgroup = WORKGROUP
+   server string = Mini Servidor
+   netbios name = MINI-SERVIDOR
+   server role = standalone server
+   map to guest = Bad User
+   log file = /var/log/samba/log.%m
+   max log size = 1000
+
+[Arquivos]
+   path = /srv/arquivos
+   browseable = yes
+   read only = no
+   guest ok = yes
+   force user = nobody
+   create mask = 0666
+   directory mask = 0777
+SMB
+
+systemctl enable smbd nmbd ssh avahi-daemon NetworkManager || true
+
+# Notebook como servidor: fechar a tampa NÃO suspende
+mkdir -p /etc/systemd/logind.conf.d
+cat > /etc/systemd/logind.conf.d/tampa.conf <<'LID'
+[Login]
+HandleLidSwitch=ignore
+HandleLidSwitchExternalPower=ignore
+HandleLidSwitchDocked=ignore
+LID
+
+# Atalhos executáveis
+chmod +x /etc/skel/Desktop/*.desktop
+
+# Atalho do instalador no menu também
+cp /etc/skel/Desktop/instalar.desktop /usr/share/applications/instalar-mini-servidor.desktop

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Meus Arquivos
+Comment=Pasta compartilhada do servidor
+Exec=thunar /srv/arquivos
+Icon=folder-documents
+Terminal=false
