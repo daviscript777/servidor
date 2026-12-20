@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Trocar senha da rede
+Comment=Troca a senha do usuario "servidor" usada para acessar a pasta pelo Windows
+Exec=sudo smbpasswd servidor
+Icon=dialog-password
+Terminal=true

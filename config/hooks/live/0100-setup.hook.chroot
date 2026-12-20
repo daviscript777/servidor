@@ -1,18 +1,24 @@
 #!/bin/bash
+# Roda DENTRO do chroot durante o build. Se qualquer comando falhar, o build para.
 set -e
 
-# Pasta compartilhada
+# --- 1) Pasta compartilhada ---
 mkdir -p /srv/arquivos
 chmod 0777 /srv/arquivos
 
-# Samba: compartilha /srv/arquivos como "Arquivos" (aparece na Rede do Windows)
+# --- 2) Samba: usuário de rede "servidor" (senha inicial: servidor) ---
+# O Windows 10/11 modernos bloqueiam acesso "visitante" (sem senha), por isso há usuário.
+id servidor >/dev/null 2>&1 || \
+  useradd --system --no-create-home --shell /usr/sbin/nologin servidor
+
 cat > /etc/samba/smb.conf <<'SMB'
 [global]
    workgroup = WORKGROUP
    server string = Mini Servidor
    netbios name = MINI-SERVIDOR
    server role = standalone server
-   map to guest = Bad User
+   server min protocol = SMB2
+   map to guest = Never
    log file = /var/log/samba/log.%m
    max log size = 1000
 
@@ -20,15 +26,22 @@ cat > /etc/samba/smb.conf <<'SMB'
    path = /srv/arquivos
    browseable = yes
    read only = no
-   guest ok = yes
-   force user = nobody
+   valid users = servidor
+   force user = servidor
    create mask = 0666
    directory mask = 0777
 SMB
 
-systemctl enable smbd nmbd ssh avahi-daemon NetworkManager || true
+printf 'servidor\nservidor\n' | smbpasswd -a -s servidor
 
-# Notebook como servidor: fechar a tampa NÃO suspende
+# --- 3) Chaves SSH: NÃO deixar as mesmas chaves em todo ISO/instalação ---
+rm -f /etc/ssh/ssh_host_*
+
+# --- 4) Serviços ---
+systemctl enable smbd nmbd ssh avahi-daemon NetworkManager ssh-keygen-first-boot.service || true
+
+# --- 5) Servidor nunca dorme (tampa fechada, inatividade) ---
+systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target || true
 mkdir -p /etc/systemd/logind.conf.d
 cat > /etc/systemd/logind.conf.d/tampa.conf <<'LID'
 [Login]
@@ -37,8 +50,6 @@ HandleLidSwitchExternalPower=ignore
 HandleLidSwitchDocked=ignore
 LID
 
-# Atalhos executáveis
+# --- 6) Atalhos ---
 chmod +x /etc/skel/Desktop/*.desktop
-
-# Atalho do instalador no menu também
 cp /etc/skel/Desktop/instalar.desktop /usr/share/applications/instalar-mini-servidor.desktop

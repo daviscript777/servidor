@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Instalar no HD/SSD
-Comment=Instala o Mini Servidor no disco para não perder os dados
+Comment=Instala o Mini Servidor no disco para nao perder os dados
 Exec=sudo -E calamares
 Icon=system-software-install
 Terminal=false

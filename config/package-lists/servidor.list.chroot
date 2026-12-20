@@ -1,4 +1,13 @@
-# Desktop leve com cara de Windows
+# ---- Base / idioma ----
+locales
+keyboard-configuration
+console-setup
+xdg-user-dirs
+
+# ---- Desktop leve com cara de Windows ----
+xorg
+lightdm
+lightdm-gtk-greeter
 xfce4
 xfce4-whiskermenu-plugin
 xfce4-terminal
@@ -9,13 +18,14 @@ thunar-archive-plugin
 file-roller
 mousepad
 ristretto
-lightdm
 arc-theme
 papirus-icon-theme
 gvfs
 gvfs-backends
 gvfs-fuse
-# Rede / servidor de arquivos
+policykit-1
+
+# ---- Rede / servidor de arquivos ----
 network-manager
 network-manager-gnome
 samba
@@ -23,18 +33,35 @@ samba-common-bin
 openssh-server
 avahi-daemon
 sudo
-# Instalador para HD/SSD
+
+# ---- Instalador para HD/SSD (Calamares) ----
 calamares
 calamares-settings-debian
 os-prober
 gparted
-# Firmware para notebooks antigos (wifi etc.)
+parted
+dosfstools
+e2fsprogs
+ntfs-3g
+grub-common
+grub2-common
+efibootmgr
+#if ARCHITECTURES amd64
+grub-pc-bin
+grub-efi-amd64-bin
+#endif
+#if ARCHITECTURES i386
+grub-pc-bin
+#endif
+
+# ---- Firmware para notebooks antigos (wifi etc.) ----
 firmware-linux-free
 firmware-misc-nonfree
 firmware-iwlwifi
 firmware-realtek
 firmware-atheros
 firmware-brcm80211
-# Navegador
+
+# ---- Navegador ----
 firefox-esr
 firefox-esr-l10n-pt-br
