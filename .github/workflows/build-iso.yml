@@ -11,33 +11,50 @@ on:
   push:
     tags: ["v*"]
 
+permissions:
+  contents: write   # necessário apenas para publicar na aba Releases
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: debian:bookworm
-      options: --privileged
+    timeout-minutes: 120
+    env:
+      ARCH: ${{ github.event.inputs.arch || 'amd64' }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Instalar live-build
+      - name: Liberar espaço em disco
         run: |
-          apt-get update
-          apt-get install -y live-build debootstrap xorriso squashfs-tools \
-            syslinux syslinux-common isolinux grub-pc-bin grub-efi-amd64-bin \
-            mtools dosfstools ca-certificates
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
 
-      - name: Construir ISO
-        run: ./build.sh "${{ github.event.inputs.arch || 'amd64' }}"
+      - name: Construir ISO (dentro do Debian bookworm)
+        run: |
+          docker run --rm --privileged \
+            -e DEBIAN_FRONTEND=noninteractive -e ARCH \
+            -v "$PWD:/work" -w /work \
+            debian:bookworm bash -c '
+              set -e
+              apt-get update
+              apt-get install -y live-build debootstrap xorriso squashfs-tools \
+                syslinux syslinux-common isolinux grub-pc-bin grub-efi-amd64-bin \
+                mtools dosfstools ca-certificates
+              bash build.sh "$ARCH"
+            '
 
-      - name: Enviar ISO como artefato
+      - name: Ajustar permissões do ISO
+        run: sudo chown "$USER" mini-servidor-*.iso && ls -lh mini-servidor-*.iso
+
+      - name: Guardar ISO como artefato
         uses: actions/upload-artifact@v4
         with:
-          name: mini-servidor-iso
-          path: "*.iso"
+          name: mini-servidor-${{ env.ARCH }}
+          path: mini-servidor-*.iso
+          compression-level: 0
+          if-no-files-found: error
 
-      - name: Publicar na aba Releases (quando for tag)
+      - name: Publicar na aba Releases (só quando for tag)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: "*.iso"
+          files: mini-servidor-*.iso
